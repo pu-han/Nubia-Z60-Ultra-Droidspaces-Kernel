@@ -90,6 +90,12 @@ jobs:
           done
           echo "=== symvers ==="; ls -la Module.symvers 2>/dev/null
           echo "=== ko count ==="; find . -name '*.ko' | wc -l
+      - name: CRC verify (evo vendor modules)
+        run: |
+          set +e
+          K=$GITHUB_WORKSPACE/w/kernel
+          cd $K
+          python3 $GITHUB_WORKSPACE/scripts/evo_crc_check.py Module.symvers 2>&1 | tail -30
       - name: Ext modules
         run: |
           set +e
@@ -131,6 +137,8 @@ jobs:
           OUT=$GITHUB_WORKSPACE/outpkg
           mkdir -p $OUT/modules
           cp $K/arch/arm64/boot/Image $OUT/Image
+          cp $K/Module.symvers $OUT/Module.symvers 2>/dev/null
+          cp $K/.config $OUT/config.new 2>/dev/null
           find $K -name '*.ko' -exec cp -f {} $OUT/modules/ \;
           find -L $W/sm8650-modules -name '*.ko' -exec cp -f {} $OUT/modules/ \;
           echo "modules: $(ls $OUT/modules | wc -l)"
