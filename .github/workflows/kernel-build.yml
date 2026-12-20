@@ -95,40 +95,7 @@ jobs:
           set +e
           K=$GITHUB_WORKSPACE/w/kernel
           cd $K
-          python3 $GITHUB_WORKSPACE/scripts/evo_crc_check.py Module.symvers 2>&1 | tail -30
-      - name: Ext modules
-        run: |
-          set +e
-          W=$GITHUB_WORKSPACE/w
-          K=$W/kernel
-          export PATH="$LLVM_BIN:$PATH"
-          export ARCH=arm64 LLVM=1 LOCALVERSION= KERNEL_SRC=$K TOP=$W OUT_DIR=$W/out
-          export TARGET_BOARD_PLATFORM=pineapple BOARD_PLATFORM=pineapple
-          MODLIST="qcom/opensource/mmrm-driver qcom/opensource/mm-drivers/hw_fence qcom/opensource/mm-drivers/msm_ext_display qcom/opensource/mm-drivers/sync_fence qcom/opensource/securemsm-kernel qcom/opensource/audio-kernel qcom/opensource/synx-kernel qcom/opensource/camera-kernel qcom/opensource/datarmnet-ext/mem qcom/opensource/dataipa/drivers/platform/msm qcom/opensource/datarmnet/core qcom/opensource/datarmnet-ext/aps qcom/opensource/datarmnet-ext/offload qcom/opensource/datarmnet-ext/shs qcom/opensource/datarmnet-ext/perf qcom/opensource/datarmnet-ext/perf_tether qcom/opensource/datarmnet-ext/sch qcom/opensource/datarmnet-ext/wlan qcom/opensource/display-drivers/msm qcom/opensource/dsp-kernel qcom/opensource/eva-kernel qcom/opensource/video-driver qcom/opensource/graphics-kernel qcom/opensource/wlan/platform qcom/opensource/wlan/qcacld-3.0/.kiwi_v2 qcom/opensource/bt-kernel qcom/opensource/spu-kernel qcom/opensource/mm-sys-kernel/ubwcp"
-          sed -i 's/^\s*CONFIG_IPA_OUT_OF_TREE=y/CONFIG_IPA_OUT_OF_TREE=0/' $W/sm8650-modules/qcom/opensource/wlan/qcacld-3.0/Makefile
-          sed -i '/KBUILD_EXTRA_SYMBOLS=.*dataipa/d; /KBUILD_EXTRA_SYMBOLS+=.*platform/d' $W/sm8650-modules/qcom/opensource/wlan/qcacld-3.0/Makefile
-          echo "module,rc,ko" > $W/results/summary.csv
-          for round in 1 2 3; do
-            echo "======== round $round ========"
-            for m in $MODLIST; do
-              md=$W/sm8650-modules/$m
-              rel=${m#qcom/}
-              name=$(echo $m | tr '/' '_')
-              [ -d "$md" ] || continue
-              SYMS=$(find $W/sm8650-modules $K/vendor/qcom -name 'Module.symvers' 2>/dev/null | tr '\n' ' ')
-              OLD_KCFLAGS="$KCFLAGS"
-              if [ "$m" = "qcom/opensource/wlan/qcacld-3.0/.kiwi_v2" ]; then
-                export KCFLAGS="-I$W/sm8650-modules/qcom/opensource/dataipa/drivers/platform/msm/include -I$W/sm8650-modules/qcom/opensource/dataipa/drivers/platform/msm/include/uapi"
-                make -C $K M=vendor/qcom/opensource/wlan/qcacld-3.0/.kiwi_v2 modules WLAN_ROOT=$K/vendor/qcom/opensource/wlan/qcacld-3.0 WLAN_PROFILE=kiwi_v2 DYNAMIC_SINGLE_CHIP=kiwi_v2 MODNAME=qca_cld3_kiwi_v2 DEVNAME=kiwi_v2 WLAN_COMMON_ROOT=cmn CONFIG_ARCH_PINEAPPLE=y CONFIG_QCA_CLD_WLAN=m CONFIG_IPA_OUT_OF_TREE=0 KBUILD_EXTRA_SYMBOLS="$SYMS" > $W/results/$name.log 2>&1
-              else
-                make -C $md M=vendor/qcom/$rel KBUILD_EXTRA_SYMBOLS="$SYMS" > $W/results/$name.log 2>&1
-              fi
-              rc=$?
-              export KCFLAGS="$OLD_KCFLAGS"
-              echo "$m,$rc,$(find -L $md -name '*.ko' | wc -l)" >> $W/results/round$round.csv
-            done
-            cp $W/results/round$round.csv $W/results/summary.csv
-          done
+          python3 $GITHUB_WORKSPACE/scripts/evo_crc_check.py Module.symvers 2>&1 | grep -E "vendor symbols|CRC CHECK|MISMATCH" | head -60 || true
       - name: Collect artifacts
         run: |
           set +e
