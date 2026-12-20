@@ -106,6 +106,8 @@ jobs:
           cp $K/arch/arm64/boot/Image $OUT/Image
           cp $K/Module.symvers $OUT/Module.symvers 2>/dev/null
           cp $K/.config $OUT/config.new 2>/dev/null
+          cp $GITHUB_WORKSPACE/img.log $OUT/img.log 2>/dev/null
+          cp $GITHUB_WORKSPACE/mod_*.log $OUT/ 2>/dev/null
           find $K -name '*.ko' -exec cp -f {} $OUT/modules/ \;
           find -L $W/sm8650-modules -name '*.ko' -exec cp -f {} $OUT/modules/ \;
           echo "modules: $(ls $OUT/modules | wc -l)"
